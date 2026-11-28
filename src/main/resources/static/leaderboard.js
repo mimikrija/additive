@@ -7,6 +7,7 @@ const entries = document.querySelector('#leaderboard-entries');
 const nickname = document.querySelector('#nickname');
 const nicknameLine = document.querySelector('#nickname-line');
 const sortButtons = document.querySelectorAll('[data-sort]');
+const token = localStorage.getItem(gameTokenKey);
 let pendingSort;
 
 async function loadLeaderboard(sort = 'BEST_STREAK') {
@@ -16,7 +17,7 @@ async function loadLeaderboard(sort = 'BEST_STREAK') {
     leaderboard.setAttribute('aria-busy', 'true');
 
     try {
-        const players = await requestGame(`/leaderboard?sort=${sort}`, undefined, { signal: request.signal });
+        const players = await requestGame(`/leaderboard?sort=${sort}`, token, { signal: request.signal });
         if (request.signal.aborted) return;
 
         entries.replaceChildren();
@@ -33,8 +34,17 @@ async function loadLeaderboard(sort = 'BEST_STREAK') {
             rank.textContent = player.rank;
             const name = row.insertCell();
             name.className = 'px-1 py-3 sm:px-2';
-            name.lang = 'en';
-            name.textContent = player.nickname;
+            const nameText = document.createElement('span');
+            nameText.lang = 'en';
+            nameText.textContent = player.nickname;
+            name.append(nameText);
+            if (player.isYou) {
+                row.classList.add('bg-indigo-50');
+                const badge = document.createElement('span');
+                badge.className = 'block text-xs font-semibold text-indigo-700';
+                setGameText(badge, 'leaderboardYou');
+                name.append(badge);
+            }
             const current = row.insertCell();
             current.className = 'px-1 py-3 text-right tabular-nums sm:px-2';
             current.textContent = player.currentStreak;
@@ -74,7 +84,6 @@ async function loadLeaderboard(sort = 'BEST_STREAK') {
 }
 
 async function loadNickname() {
-    const token = localStorage.getItem(gameTokenKey);
     if (!token) return;
 
     const game = await requestGame('/me/progress', token).catch(() => null);

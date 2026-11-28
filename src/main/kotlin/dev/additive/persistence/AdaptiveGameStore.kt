@@ -1,5 +1,6 @@
 package dev.additive.persistence
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import dev.additive.domain.Difficulty
 import dev.additive.domain.ProblemType
 import dev.additive.domain.Progress
@@ -171,7 +172,10 @@ class AdaptiveGameStore(dataSource: DataSource) {
         )
     }
 
-    fun leaderboard(sort: LeaderboardSort): List<LeaderboardEntry> = transaction(database) {
+    fun leaderboard(sort: LeaderboardSort, token: UUID?): List<LeaderboardEntry> = transaction(database) {
+        val viewerId = token?.let {
+            Children.select(Children.id).where { Children.token eq it }.singleOrNull()?.get(Children.id)
+        }
         val icecreamCount = wrapAsExpression<Long>(
             Icecreams.select(Icecreams.childId.count()).where { Icecreams.childId eq Children.id },
         )
@@ -181,7 +185,7 @@ class AdaptiveGameStore(dataSource: DataSource) {
             LeaderboardSort.ICECREAMS -> icecreamCount
         }
         val rank = Rank().over().orderBy(score to SortOrder.DESC)
-        Children.select(rank, Children.nickname, Children.currentCorrectRun, Children.bestCorrectStreak, icecreamCount)
+        Children.select(rank, Children.id, Children.nickname, Children.currentCorrectRun, Children.bestCorrectStreak, icecreamCount)
             .where { Children.bestCorrectStreak greater 0L }
             .orderBy(score to SortOrder.DESC, Children.nickname to SortOrder.ASC, Children.id to SortOrder.ASC)
             .limit(LEADERBOARD_LIMIT)
@@ -192,6 +196,7 @@ class AdaptiveGameStore(dataSource: DataSource) {
                     currentStreak = it[Children.currentCorrectRun],
                     bestStreak = it[Children.bestCorrectStreak],
                     icecreams = it[icecreamCount] ?: 0L,
+                    isYou = viewerId == it[Children.id],
                 )
             }
     }
@@ -262,6 +267,7 @@ data class LeaderboardEntry(
     val currentStreak: Long,
     val bestStreak: Long,
     val icecreams: Long,
+    @get:JsonProperty("isYou") val isYou: Boolean,
 )
 
 data class RecentAccuracy(val firstTryCorrect: Int, val attempted: Int, val windowSize: Int = ACCURACY_WINDOW_SIZE)

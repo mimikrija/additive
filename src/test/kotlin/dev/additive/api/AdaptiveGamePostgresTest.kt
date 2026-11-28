@@ -121,13 +121,22 @@ class AdaptiveGamePostgresTest {
                     leaderboard.associate { it.path("nickname").asText() to it.path("icecreams").asLong(-1) },
                 )
                 for (entry in leaderboard) {
-                    assertEquals(setOf("rank", "nickname", "currentStreak", "bestStreak", "icecreams"), entry.fieldNames().asSequence().toSet())
+                    assertEquals(setOf("rank", "nickname", "currentStreak", "bestStreak", "icecreams", "isYou"), entry.fieldNames().asSequence().toSet())
+                    assertFalse(entry.path("isYou").asBoolean())
                 }
                 val currentRanking = client.leaderboard("CURRENT_STREAK")
                 assertEquals(listOf(2, 1, 1), currentRanking.map { it.path("currentStreak").asInt() })
                 assertEquals(listOf(1, 2, 2), currentRanking.map { it.path("rank").asInt() })
                 assertEquals(nickname, currentRanking.first().path("nickname").asText())
                 assertFailsWith<HttpClientErrorException.BadRequest> { client.leaderboard("UNKNOWN") }
+
+                jdbc.update("UPDATE children SET nickname = ? WHERE nickname = 'Brave Rabbit'", nickname)
+                val matchingNames = game.leaderboard().filter { it.path("nickname").asText() == nickname }
+                assertEquals(2, matchingNames.size)
+                assertTrue(matchingNames.all { it.path("bestStreak").asInt() == 2 })
+                val highlighted = matchingNames.single { it.path("isYou").asBoolean() }
+                assertEquals(2, highlighted.path("currentStreak").asInt())
+                assertTrue(client.leaderboard().none { it.path("isYou").asBoolean() })
 
                 jdbc.update(
                     "INSERT INTO children (id, nickname, best_correct_streak) " +
@@ -195,7 +204,9 @@ class AdaptiveGamePostgresTest {
 
     private fun RestClient.leaderboard(sort: String? = null): JsonNode {
         val request = if (sort == null) get().uri("/api/leaderboard") else get().uri("/api/leaderboard?sort={sort}", sort)
-        return assertNotNull(request.retrieve().body(JsonNode::class.java))
+        val response = request.retrieve().toEntity(JsonNode::class.java)
+        assertEquals("no-store", response.headers.cacheControl)
+        return assertNotNull(response.body)
     }
 
     private fun RestClient.assertAccuracy(firstTryCorrect: Int, attempted: Int) {

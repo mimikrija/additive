@@ -53,7 +53,10 @@ class AdaptiveGameController(private val game: AdaptiveGameStore) {
         ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(game.progress(token ?: throw GameNotFound()))
 
     @GetMapping("/leaderboard")
-    fun leaderboard(@RequestParam(defaultValue = "BEST_STREAK") sort: LeaderboardSort) = game.leaderboard(sort)
+    fun leaderboard(
+        @RequestParam(defaultValue = "BEST_STREAK") sort: LeaderboardSort,
+        @RequestHeader(GAME_TOKEN, required = false) token: UUID?,
+    ) = ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(game.leaderboard(sort, token))
 
     @ExceptionHandler(GameNotFound::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)

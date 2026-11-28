@@ -53,4 +53,16 @@
     .feedback[data-tone="error"] {
         @apply text-rose-800;
     }
+
+    .leaderboard-sort {
+        @apply w-full cursor-pointer rounded text-right wrap-anywhere hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-700;
+    }
+
+    .sort-direction {
+        @apply invisible block text-xs leading-none;
+    }
+
+    th[aria-sort="descending"] .sort-direction {
+        @apply visible;
+    }
 }

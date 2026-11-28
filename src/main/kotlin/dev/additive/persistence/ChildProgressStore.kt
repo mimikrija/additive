@@ -17,6 +17,7 @@ internal object Children : Table("children") {
     val wrongStreak = integer("wrong_streak").databaseGenerated()
     val currentCorrectRun = long("current_correct_run").databaseGenerated()
     val bestCorrectStreak = long("best_correct_streak").databaseGenerated()
+    val nickname = text("nickname").databaseGenerated()
 
     override val primaryKey = PrimaryKey(id)
 }

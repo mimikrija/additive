@@ -41,7 +41,11 @@ class AdaptiveGamePostgresTest {
                     .defaultHeader("X-Game-Token", token).build()
 
                 val first = game.issueProblem()
-                assertEquals(0, game.progress().path("bestCorrectStreak").asInt())
+                val startingProgress = game.progress()
+                val nickname = startingProgress.path("nickname").asText()
+                assertTrue(nickname.matches(Regex("[A-Z][a-z]+ [A-Z][a-z]+")))
+                assertEquals(0, startingProgress.path("bestCorrectStreak").asInt())
+                assertEquals(0, client.leaderboard().size())
                 game.assertAccuracy(firstTryCorrect = 0, attempted = 0)
                 assertFalse(first.has("answer"))
                 val firstId = first.path("id").asText()
@@ -99,7 +103,40 @@ class AdaptiveGamePostgresTest {
                 assertEquals(2, progress.path("currentCorrectStreak").asInt())
                 assertEquals(2, progress.path("bestCorrectStreak").asInt())
                 assertEquals(1, progress.path("icecreams").asInt())
+                assertEquals(nickname, progress.path("nickname").asText())
                 game.assertAccuracy(firstTryCorrect = 1, attempted = 2)
+
+                jdbc.update(
+                    "INSERT INTO children (id, nickname, current_correct_run, best_correct_streak) VALUES " +
+                        "(gen_random_uuid(), 'Brave Rabbit', 1, 2), (gen_random_uuid(), 'Patient Whale', 1, 1)",
+                )
+                val leaderboard = client.leaderboard()
+                assertEquals(listOf(1, 1, 3), leaderboard.map { it.path("rank").asInt() })
+                assertEquals(listOf(2, 2, 1), leaderboard.map { it.path("bestStreak").asInt() })
+                assertEquals(
+                    mapOf(nickname to 1L, "Brave Rabbit" to 0L, "Patient Whale" to 0L),
+                    leaderboard.associate { it.path("nickname").asText() to it.path("icecreams").asLong(-1) },
+                )
+                for (entry in leaderboard) {
+                    assertEquals(setOf("rank", "nickname", "currentStreak", "bestStreak", "icecreams"), entry.fieldNames().asSequence().toSet())
+                }
+                val currentRanking = client.leaderboard("CURRENT_STREAK")
+                assertEquals(listOf(2, 1, 1), currentRanking.map { it.path("currentStreak").asInt() })
+                assertEquals(listOf(1, 2, 2), currentRanking.map { it.path("rank").asInt() })
+                assertEquals(nickname, currentRanking.first().path("nickname").asText())
+                assertFailsWith<HttpClientErrorException.BadRequest> { client.leaderboard("UNKNOWN") }
+
+                jdbc.update(
+                    "INSERT INTO children (id, nickname, best_correct_streak) " +
+                        "SELECT gen_random_uuid(), 'Testing Whale', 30 FROM generate_series(1, 20)",
+                )
+                val bestRanking = client.leaderboard()
+                assertEquals(20, bestRanking.size())
+                assertTrue(bestRanking.none { it.path("nickname").asText() == nickname })
+                val icecreamRanking = client.leaderboard("ICECREAMS")
+                assertEquals(nickname, icecreamRanking.first().path("nickname").asText())
+                assertEquals(1, icecreamRanking.first().path("rank").asInt())
+                assertTrue(icecreamRanking.drop(1).all { it.path("rank").asInt() == 2 && it.path("icecreams").asInt() == 0 })
 
                 jdbc.update("UPDATE children SET level = 'LEVEL_2' WHERE token = ?", UUID.fromString(token))
                 val toSkip = game.issueProblem()
@@ -152,6 +189,11 @@ class AdaptiveGamePostgresTest {
 
     private fun RestClient.progress(): JsonNode =
         assertNotNull(get().uri("/api/me/progress").retrieve().body(JsonNode::class.java))
+
+    private fun RestClient.leaderboard(sort: String? = null): JsonNode {
+        val request = if (sort == null) get().uri("/api/leaderboard") else get().uri("/api/leaderboard?sort={sort}", sort)
+        return assertNotNull(request.retrieve().body(JsonNode::class.java))
+    }
 
     private fun RestClient.assertAccuracy(firstTryCorrect: Int, attempted: Int) {
         val accuracy = progress().path("recentAccuracy")

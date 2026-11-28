@@ -5,6 +5,7 @@ import dev.additive.persistence.AttemptConflict
 import dev.additive.persistence.CannotSkipProblem
 import dev.additive.persistence.GameNotFound
 import dev.additive.persistence.InvalidAnswerChoice
+import dev.additive.persistence.LeaderboardSort
 import dev.additive.persistence.ProblemNotFound
 import org.springframework.http.CacheControl
 import org.springframework.http.HttpStatus
@@ -50,6 +51,9 @@ class AdaptiveGameController(private val game: AdaptiveGameStore) {
     @GetMapping("/me/progress")
     fun progress(@RequestHeader(GAME_TOKEN, required = false) token: UUID?) =
         ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(game.progress(token ?: throw GameNotFound()))
+
+    @GetMapping("/leaderboard")
+    fun leaderboard(@RequestParam(defaultValue = "BEST_STREAK") sort: LeaderboardSort) = game.leaderboard(sort)
 
     @ExceptionHandler(GameNotFound::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)

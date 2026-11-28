@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-text="leaderboard">Leaderboard</title>
+    <link rel="stylesheet" href="/game.css">
+    <script type="module" src="/leaderboard.js"></script>
+</head>
+<body class="page">
+    <main class="game-card">
+        <div class="mb-2 flex justify-end gap-1" role="group" aria-labelledby="language-label">
+            <span id="language-label" class="sr-only" data-text="language">Language</span>
+            <button type="button" class="language-button" data-language="en" aria-pressed="true">
+                <span aria-hidden="true">🇬🇧</span><span class="sr-only" lang="en">English</span>
+            </button>
+            <button type="button" class="language-button" data-language="hr" aria-pressed="false">
+                <span aria-hidden="true">🇭🇷</span><span class="sr-only" lang="hr">Hrvatski</span>
+            </button>
+            <button type="button" class="language-button" data-language="nl" aria-pressed="false">
+                <span aria-hidden="true">🇳🇱</span><span class="sr-only" lang="nl">Nederlands</span>
+            </button>
+        </div>
+        <h1 id="leaderboard-title" class="text-center text-3xl font-bold text-indigo-900" data-text="leaderboard">Leaderboard</h1>
+        <p id="nickname-line" class="my-4 text-center text-slate-700" hidden>
+            <span data-text="yourNickname">You play as</span> <strong id="nickname" lang="en"></strong>
+        </p>
+        <p id="leaderboard-status" class="my-4 text-center text-slate-700" role="status" data-text="loadingLeaderboard">Loading the leaderboard…</p>
+        <table id="leaderboard" class="my-5 w-full text-left text-sm sm:text-base" aria-labelledby="leaderboard-title" hidden>
+            <thead class="bg-indigo-50 text-xs text-indigo-950 sm:text-sm">
+                <tr>
+                    <th scope="col" class="px-1 py-2 sm:px-2" data-text="leaderboardRank">Rank</th>
+                    <th scope="col" class="px-1 py-2 sm:px-2" data-text="leaderboardPlayer">Player</th>
+                    <th scope="col" class="px-1 py-2 align-bottom sm:px-2">
+                        <button type="button" class="leaderboard-sort" data-sort="CURRENT_STREAK">
+                            <span data-text="leaderboardCurrentStreak">Current streak</span>
+                            <span class="sort-direction" aria-hidden="true">↓</span>
+                        </button>
+                    </th>
+                    <th scope="col" class="px-1 py-2 align-bottom sm:px-2" aria-sort="descending">
+                        <button type="button" class="leaderboard-sort" data-sort="BEST_STREAK">
+                            <span data-text="bestStreak">Best streak</span>
+                            <span class="sort-direction" aria-hidden="true">↓</span>
+                        </button>
+                    </th>
+                    <th scope="col" class="px-1 py-2 align-bottom sm:px-2">
+                        <button type="button" class="leaderboard-sort" data-sort="ICECREAMS">
+                            <span data-text="icecreams">Ice creams</span>
+                            <span class="sort-direction" aria-hidden="true">↓</span>
+                        </button>
+                    </th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-entries" class="divide-y divide-slate-200"></tbody>
+        </table>
+        <a href="/" class="action action-secondary mt-5 block text-center" data-text="backToGame">Back to game</a>
+    </main>
+</body>
+</html>

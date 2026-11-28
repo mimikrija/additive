@@ -93,7 +93,7 @@ class ChildProgressPostgresTest {
 
             DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
                 connection.prepareStatement(
-                    "SELECT level, correct_streak, wrong_streak, current_correct_run, best_correct_streak FROM children WHERE id = ?",
+                    "SELECT level, correct_streak, wrong_streak, current_correct_run, best_correct_streak, nickname FROM children WHERE id = ?",
                 )
                     .use { statement ->
                         statement.setObject(1, childId)
@@ -104,6 +104,7 @@ class ChildProgressPostgresTest {
                             assertEquals(0, row.getInt("wrong_streak"))
                             assertEquals(21L, row.getLong("current_correct_run"))
                             assertEquals(21L, row.getLong("best_correct_streak"))
+                            assertTrue(row.getString("nickname").matches(Regex("[A-Z][a-z]+ [A-Z][a-z]+")))
                         }
                     }
             }

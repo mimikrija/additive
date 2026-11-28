@@ -6,11 +6,13 @@ import dev.additive.domain.Progress
 import dev.additive.domain.PuzzleGenerator
 import dev.additive.domain.answerChoices
 import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.Rank
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.Table
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.andWhere
+import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.exists
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.insertIgnore
@@ -18,12 +20,14 @@ import org.jetbrains.exposed.sql.notExists
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.jetbrains.exposed.sql.update
+import org.jetbrains.exposed.sql.wrapAsExpression
 import org.springframework.stereotype.Repository
 import java.util.UUID
 import javax.sql.DataSource
 import kotlin.random.Random
 
 private const val ACCURACY_WINDOW_SIZE = 20
+private const val LEADERBOARD_LIMIT = 20
 
 private object IssuedProblems : Table("problems") {
     val id = uuid("id")
@@ -163,7 +167,33 @@ class AdaptiveGameStore(dataSource: DataSource) {
             currentCorrectStreak = child[Children.currentCorrectRun],
             bestCorrectStreak = child[Children.bestCorrectStreak],
             recentAccuracy = recentAccuracy(childId),
+            nickname = child[Children.nickname],
         )
+    }
+
+    fun leaderboard(sort: LeaderboardSort): List<LeaderboardEntry> = transaction(database) {
+        val icecreamCount = wrapAsExpression<Long>(
+            Icecreams.select(Icecreams.childId.count()).where { Icecreams.childId eq Children.id },
+        )
+        val score = when (sort) {
+            LeaderboardSort.CURRENT_STREAK -> Children.currentCorrectRun
+            LeaderboardSort.BEST_STREAK -> Children.bestCorrectStreak
+            LeaderboardSort.ICECREAMS -> icecreamCount
+        }
+        val rank = Rank().over().orderBy(score to SortOrder.DESC)
+        Children.select(rank, Children.nickname, Children.currentCorrectRun, Children.bestCorrectStreak, icecreamCount)
+            .where { Children.bestCorrectStreak greater 0L }
+            .orderBy(score to SortOrder.DESC, Children.nickname to SortOrder.ASC, Children.id to SortOrder.ASC)
+            .limit(LEADERBOARD_LIMIT)
+            .map {
+                LeaderboardEntry(
+                    rank = it[rank],
+                    nickname = it[Children.nickname],
+                    currentStreak = it[Children.currentCorrectRun],
+                    bestStreak = it[Children.bestCorrectStreak],
+                    icecreams = it[icecreamCount] ?: 0L,
+                )
+            }
     }
 
     private fun recentAccuracy(childId: UUID): RecentAccuracy {
@@ -221,6 +251,17 @@ data class GameProgress(
     val currentCorrectStreak: Long,
     val bestCorrectStreak: Long,
     val recentAccuracy: RecentAccuracy,
+    val nickname: String,
+)
+
+enum class LeaderboardSort { CURRENT_STREAK, BEST_STREAK, ICECREAMS }
+
+data class LeaderboardEntry(
+    val rank: Long,
+    val nickname: String,
+    val currentStreak: Long,
+    val bestStreak: Long,
+    val icecreams: Long,
 )
 
 data class RecentAccuracy(val firstTryCorrect: Int, val attempted: Int, val windowSize: Int = ACCURACY_WINDOW_SIZE)

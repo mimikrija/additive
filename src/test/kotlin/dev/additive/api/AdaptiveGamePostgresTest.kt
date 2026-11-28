@@ -35,6 +35,9 @@ class AdaptiveGamePostgresTest {
             ).use { context ->
                 val port = (context as ServletWebServerApplicationContext).webServer.port
                 val client = RestClient.create("http://localhost:$port")
+                for (path in listOf("/", "/game.css", "/game-language.js")) {
+                    assertEquals("no-cache", client.get().uri(path).retrieve().toBodilessEntity().headers.cacheControl)
+                }
                 val token = assertNotNull(client.post().uri("/api/children").retrieve().body(JsonNode::class.java))
                     .path("token").asText()
                 val game = RestClient.builder().baseUrl("http://localhost:$port")

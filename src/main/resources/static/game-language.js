@@ -144,6 +144,7 @@ let language = 'en';
 
 function renderText(element) {
     const message = messages[language][element.dataset.text];
+    if (message === undefined) return;
     element.textContent = typeof message === 'function' ? message(Number(element.dataset.textValue), language) : message;
 }
 

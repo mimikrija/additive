@@ -1,4 +1,4 @@
-import { initializeGameLanguage, setGameText } from './game-language.js';
+import { initializeGameLanguage, setGameText } from './game-language.js?v=2';
 import { gameTokenKey, requestGame } from './game-api.js';
 
 const problemText = document.querySelector('#problem');

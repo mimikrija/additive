@@ -1,5 +1,5 @@
 import { gameTokenKey, requestGame } from './game-api.js';
-import { initializeGameLanguage, setGameText } from './game-language.js';
+import { initializeGameLanguage, setGameText } from './game-language.js?v=2';
 
 const status = document.querySelector('#progress-status');
 const summary = document.querySelector('#progress-summary');

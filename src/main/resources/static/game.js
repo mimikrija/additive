@@ -1,4 +1,4 @@
-import { initializeGameLanguage, setGameText } from './game-language.js?v=2';
+import { delayLoadingMessage, initializeGameLanguage, setGameText } from './game-language.js?v=2';
 import { gameTokenKey, requestGame } from './game-api.js';
 
 const problemText = document.querySelector('#problem');
@@ -69,13 +69,14 @@ async function loadProblem() {
     pendingAnswer = null;
     updateControls();
     showFeedback();
-    setGameText(problemText, 'loading');
+    const cancelLoading = delayLoadingMessage(() => setGameText(problemText, 'loading'));
     try {
         if (!token) {
             ({ token } = await request('/children', { method: 'POST' }));
             localStorage.setItem(gameTokenKey, token);
         }
         problem = await request('/me/problem', { method: 'POST' });
+        cancelLoading();
         const symbol = problem.type === 'ADDITION' ? '+' : '−';
         delete problemText.dataset.text;
         problemText.textContent = `${problem.first} ${symbol} ${problem.second} = ?`;
@@ -92,6 +93,7 @@ async function loadProblem() {
         showFeedback('loadFailed', 'error');
         setGameText(nextButton, token ? 'tryAgain' : 'start');
     } finally {
+        cancelLoading();
         busy = false;
         updateControls();
         if (problem) choices.querySelector('button:enabled')?.focus();

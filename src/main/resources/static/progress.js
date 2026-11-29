@@ -1,5 +1,5 @@
 import { gameTokenKey, requestGame } from './game-api.js';
-import { initializeGameLanguage, setGameText } from './game-language.js?v=2';
+import { delayLoadingMessage, initializeGameLanguage, setGameText } from './game-language.js?v=2';
 
 const status = document.querySelector('#progress-status');
 const summary = document.querySelector('#progress-summary');
@@ -50,6 +50,9 @@ async function refreshProgress() {
     }
 
     refreshing = true;
+    const cancelLoading = summary.hidden && status.hidden
+        ? delayLoadingMessage(() => showStatus('loadingProgress'))
+        : undefined;
     try {
         renderProgress(await requestGame('/me/progress', token));
         showStatus();
@@ -61,6 +64,7 @@ async function refreshProgress() {
             showStatus('progressUnavailable');
         }
     } finally {
+        cancelLoading?.();
         refreshing = false;
     }
 }

@@ -1,5 +1,5 @@
 import { gameTokenKey, requestGame } from './game-api.js';
-import { initializeGameLanguage, setGameText } from './game-language.js?v=2';
+import { delayLoadingMessage, initializeGameLanguage, setGameText } from './game-language.js?v=2';
 
 const status = document.querySelector('#leaderboard-status');
 const leaderboard = document.querySelector('#leaderboard');
@@ -15,6 +15,11 @@ async function loadLeaderboard(sort = 'BEST_STREAK') {
     const request = new AbortController();
     pendingSort = request;
     leaderboard.setAttribute('aria-busy', 'true');
+    const cancelLoading = leaderboard.hidden ? delayLoadingMessage(() => {
+        if (request.signal.aborted) return;
+        setGameText(status, 'loadingLeaderboard');
+        status.hidden = false;
+    }) : undefined;
 
     try {
         const players = await requestGame(`/leaderboard?sort=${sort}`, token, { signal: request.signal });
@@ -76,6 +81,7 @@ async function loadLeaderboard(sort = 'BEST_STREAK') {
             setGameText(status, 'leaderboardUnavailable');
         }
     } finally {
+        cancelLoading?.();
         if (pendingSort === request) {
             pendingSort = undefined;
             leaderboard.removeAttribute('aria-busy');

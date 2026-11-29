@@ -166,6 +166,11 @@ export function setGameText(element, key, value) {
     renderText(element);
 }
 
+export function delayLoadingMessage(showLoading) {
+    const timer = setTimeout(showLoading, 100);
+    return () => clearTimeout(timer);
+}
+
 export function initializeGameLanguage() {
     const buttons = document.querySelectorAll('[data-language]');
     const storedLanguage = localStorage.getItem(languageKey);
